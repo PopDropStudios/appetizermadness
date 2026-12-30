@@ -140,7 +140,7 @@
                 <form id="lock-in-form" onsubmit="handleLockIn(event)" class="flex flex-col sm:flex-row gap-3">
                     <div class="flex-1">
                         <label for="attendee-name" class="sr-only">Your Name or Group Name</label>
-                        <input type="text" id="attendee-name" placeholder="Your Name or Group (e.g., The Millers)" required
+                        <input type="text" id="attendee-name" maxlength="80" placeholder="Your Name or Group (e.g., The Millers)" required
                             class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
                     </div>
                     <button type="submit" id="submit-lock-btn" disabled
@@ -211,7 +211,7 @@
                 <h3 class="text-sm font-bold text-slate-900 mb-1">Add Guest or Group & Create Custom Share Link</h3>
                 <p class="text-xs text-slate-500 mb-4">Pre-populate attendees so you can send each person or couple their own personalized invite link.</p>
                 <form onsubmit="handleAddGuest(event)" class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="new-guest-name" placeholder="Guest or Group Name (e.g., Sarah & Mike)" required
+                    <input type="text" id="new-guest-name" maxlength="80" placeholder="Guest or Group Name (e.g., Sarah & Mike)" required
                         class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all flex items-center justify-center gap-1.5 shrink-0">
                         <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -249,7 +249,7 @@
             <form onsubmit="handleCreateEvent(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Event Name</label>
-                    <input type="text" id="modal-event-name" placeholder="e.g., Spring Patio Party" required
+                    <input type="text" id="modal-event-name" maxlength="120" placeholder="e.g., Spring Patio Party" required
                         class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
                 </div>
                 <div>
@@ -285,11 +285,12 @@
         </div>
     </div>
 
-    <!-- Firebase SDK & App Logic -->
+    <!-- App Logic (data stored in Supabase) -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        // --- Supabase connection. The publishable/anon key is meant to be public. Never put a secret or service_role key here. ---
+        const SUPABASE_URL = 'https://frregoelcbnjzklfrikp.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_iDkm6pbYpFlP7WALSRp34Q_ecxzX19a';
+        const REFRESH_MS = 5000;
 
         // --- Full 8-Category Pool ---
         const CATEGORIES = [
@@ -360,11 +361,8 @@
         ];
 
         // --- App State ---
-        let db = null;
-        let auth = null;
-        let user = null;
-        let appId = typeof __app_id !== 'undefined' ? __app_id : 'appetizer-challenge-default';
-
+        let lastSnapshot = '';
+        let loadCounter = 0;
         let events = []; // Array of { id, name, date, createdAt, guests: [ { id, name, rules: [], updatedAt } ] }
         let activeEventId = null;
         let activeGuestIdFromUrl = null;
@@ -564,29 +562,51 @@
             }
         }
 
-        // --- Firestore Sync Helpers ---
-        function getEventsCollection() {
-            return collection(db, 'artifacts', appId, 'public', 'data', 'events');
+        // --- Supabase Helpers ---
+        async function api(path, method = 'GET', body = null) {
+            const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+            if (method === 'POST' || method === 'PATCH') headers.Prefer = 'return=representation';
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+                method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
+            });
+            if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
         }
 
-        async function saveEventToCloud(ev) {
-            if (!user || !db) return;
-            try {
-                await setDoc(doc(getEventsCollection(), ev.id), ev);
-            } catch (err) {
-                console.error('Error saving event:', err);
-                showToast('Error saving changes.', true);
+        async function loadEvents() {
+            const ticket = ++loadCounter;
+            const data = await api('appetizer_events?select=id,name,date:event_date,createdAt:created_at,guests:appetizer_guests(id,name,rules,createdAt:created_at)&order=created_at.desc&appetizer_guests.order=created_at.asc');
+            if (ticket !== loadCounter) return; // a newer load is already on its way
+            events = data;
+            if (!events.some(e => e.id === activeEventId)) activeEventId = events.length ? events[0].id : null;
+            const snapshot = JSON.stringify([events, activeEventId]);
+            if (snapshot !== lastSnapshot) {
+                lastSnapshot = snapshot;
+                renderHostDashboard();
             }
         }
 
-        async function deleteEventFromCloud(eventId) {
-            if (!user || !db) return;
+        // Runs a change, then refreshes. Returns true only if the change was really saved.
+        async function save(action) {
             try {
-                await deleteDoc(doc(getEventsCollection(), eventId));
+                await action();
             } catch (err) {
-                console.error('Error deleting event:', err);
-                showToast('Error deleting event.', true);
+                console.error('Save failed:', err);
+                showToast('Not saved. Check your connection and try again.', true);
+                return false;
             }
+            try { await loadEvents(); } catch (err) { console.error('Refresh failed:', err); }
+            return true;
+        }
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function badgeFor(categoryName) {
+            const cat = CATEGORIES.find(c => c.name === categoryName);
+            return cat ? cat.badgeClass : 'bg-indigo-50 text-indigo-700';
         }
 
         function getActiveEvent() {
@@ -610,40 +630,27 @@
 
             const chosenRules = selectedReelIndices.map(i => ({
                 category: currentReels[i].categoryName,
-                value: currentReels[i].value,
-                badgeClass: currentReels[i].badgeClass
+                value: currentReels[i].value
             }));
 
-            const guests = Array.isArray(ev.guests) ? [...ev.guests] : [];
-            const now = new Date().toISOString();
-
-            // Match by URL guestId or exact case-insensitive name
-            let existingIdx = -1;
-            if (activeGuestIdFromUrl) {
-                existingIdx = guests.findIndex(g => g.id === activeGuestIdFromUrl);
+            const submitBtn = document.getElementById('submit-lock-btn');
+            submitBtn.disabled = true;
+            const saved = await save(async () => {
+                // Update this guest if they're already on the list, otherwise add them
+                const list = await api(`appetizer_guests?select=id,name&event_id=eq.${ev.id}`);
+                const existing = list.find(g => g.id === activeGuestIdFromUrl)
+                    || list.find(g => g.name.toLowerCase() === name.toLowerCase());
+                if (existing) {
+                    const rows = await api(`appetizer_guests?id=eq.${existing.id}`, 'PATCH', { name, rules: chosenRules, updated_at: new Date().toISOString() });
+                    if (!rows.length) throw new Error('Guest no longer exists');
+                } else {
+                    await api('appetizer_guests', 'POST', { event_id: ev.id, name, rules: chosenRules });
+                }
+            });
+            if (!saved) {
+                updateSelectionUI();
+                return;
             }
-            if (existingIdx === -1) {
-                existingIdx = guests.findIndex(g => g.name.toLowerCase() === name.toLowerCase());
-            }
-
-            if (existingIdx > -1) {
-                guests[existingIdx] = {
-                    ...guests[existingIdx],
-                    name,
-                    rules: chosenRules,
-                    updatedAt: now
-                };
-            } else {
-                guests.push({
-                    id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                    name,
-                    rules: chosenRules,
-                    updatedAt: now
-                });
-            }
-
-            const updatedEvent = { ...ev, guests };
-            await saveEventToCloud(updatedEvent);
 
             showToast(`${name}'s dish rules are locked in!`);
             selectedReelIndices = [];
@@ -666,7 +673,7 @@
             if (selector) {
                 selector.innerHTML = events.map(item => `
                     <option value="${item.id}" ${ev && item.id === ev.id ? 'selected' : ''}>
-                        ${item.name} ${item.date ? `(${item.date})` : ''}
+                        ${esc(item.name)} ${item.date ? `(${item.date})` : ''}
                     </option>
                 `).join('');
             }
@@ -708,8 +715,8 @@
                     : '';
                 const rulesHtml = hasRules
                     ? guest.rules.map(r => `
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${r.badgeClass || 'bg-indigo-50 text-indigo-700'}">
-                            <span>${r.category}:</span> <strong>${r.value}</strong>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${badgeFor(r.category)}">
+                            <span>${esc(r.category)}:</span> <strong>${esc(r.value)}</strong>
                         </span>
                     `).join('')
                     : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700">
@@ -720,13 +727,13 @@
                     <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
                         <div class="space-y-2 min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900 truncate">${guest.name}</span>
+                                <span class="font-bold text-sm text-slate-900 truncate">${esc(guest.name)}</span>
                                 ${bonusBadge}
                             </div>
                             <div class="flex flex-wrap gap-1.5">${rulesHtml}</div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <button onclick="copyGuestInviteLink('${guest.id}', '${guest.name.replace(/'/g, "\\'")}')"
+                            <button onclick="copyGuestInviteLink('${guest.id}')"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition-all">
                                 <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
                                 <span>Share Link</span>
@@ -766,16 +773,11 @@
             const date = document.getElementById('modal-event-date').value;
             if (!name) return;
 
-            const newEvent = {
-                id: 'evt_' + Date.now(),
-                name,
-                date: date || '',
-                createdAt: new Date().toISOString(),
-                guests: []
-            };
-
-            activeEventId = newEvent.id;
-            await saveEventToCloud(newEvent);
+            const saved = await save(async () => {
+                const rows = await api('appetizer_events', 'POST', { name, event_date: date || null });
+                activeEventId = rows[0].id;
+            });
+            if (!saved) return;
             closeNewEventModal();
             showToast(`Created event "${name}"`);
         };
@@ -791,8 +793,7 @@
                 `Delete "${ev.name}"?`,
                 'This will remove the event and all guest dish rules inside it. This cannot be undone.',
                 async () => {
-                    await deleteEventFromCloud(ev.id);
-                    showToast('Event deleted');
+                    if (await save(() => api(`appetizer_events?id=eq.${ev.id}`, 'DELETE'))) showToast('Event deleted');
                 }
             );
         };
@@ -804,15 +805,7 @@
             const ev = getActiveEvent();
             if (!name || !ev) return;
 
-            const guests = Array.isArray(ev.guests) ? [...ev.guests] : [];
-            guests.push({
-                id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name,
-                rules: [],
-                updatedAt: new Date().toISOString()
-            });
-
-            await saveEventToCloud({ ...ev, guests });
+            if (!await save(() => api('appetizer_guests', 'POST', { event_id: ev.id, name }))) return;
             input.value = '';
             showToast(`Added ${name} to ${ev.name}`);
         };
@@ -820,8 +813,7 @@
         window.removeGuest = async function(guestId) {
             const ev = getActiveEvent();
             if (!ev) return;
-            const guests = (ev.guests || []).filter(g => g.id !== guestId);
-            await saveEventToCloud({ ...ev, guests });
+            if (!await save(() => api(`appetizer_guests?id=eq.${guestId}`, 'DELETE'))) return;
             showToast('Guest removed');
         };
 
@@ -834,9 +826,11 @@
             copyText(url, 'Event invite link copied! Ready to text.');
         };
 
-        window.copyGuestInviteLink = function(guestId, guestName) {
+        window.copyGuestInviteLink = function(guestId) {
             const ev = getActiveEvent();
-            if (!ev) return;
+            const guest = ev && ev.guests.find(g => g.id === guestId);
+            if (!guest) return;
+            const guestName = guest.name;
             const base = window.location.href.split('?')[0];
             const url = `${base}?event=${encodeURIComponent(ev.id)}&guest=${encodeURIComponent(guestId)}&name=${encodeURIComponent(guestName)}`;
             copyText(url, `Custom invite link copied for ${guestName}!`);
@@ -902,68 +896,17 @@
             currentReels = generateRandomReels();
             renderReels('idle');
 
-            // Connect Firebase
+            // Load saved data, then keep it fresh so the host sees picks arrive
             try {
-                if (typeof __firebase_config !== 'undefined') {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    auth = getAuth(app);
-
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    user = auth.currentUser;
-
-                    // Listen for real-time updates
-                    onSnapshot(
-                        getEventsCollection(),
-                        (snapshot) => {
-                            const loaded = [];
-                            snapshot.forEach(docSnap => {
-                                loaded.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                            loaded.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-                            events = loaded;
-
-                            // Seed default event if empty
-                            if (events.length === 0) {
-                                const defaultEvent = {
-                                    id: 'evt_default_kickoff',
-                                    name: 'New Year Appetizer Night',
-                                    date: '2026-12-31',
-                                    createdAt: new Date().toISOString(),
-                                    guests: []
-                                };
-                                events = [defaultEvent];
-                                activeEventId = defaultEvent.id;
-                                saveEventToCloud(defaultEvent);
-                            } else if (!activeEventId || !events.some(e => e.id === activeEventId)) {
-                                activeEventId = events[0].id;
-                            }
-                            renderHostDashboard();
-                        },
-                        (err) => {
-                            console.error('Firestore listener error:', err);
-                        }
-                    );
-                } else {
-                    // Fallback in-memory event for local preview
-                    events = [{
-                        id: 'evt_local',
-                        name: 'Appetizer Kickoff Night',
-                        date: '2026-12-31',
-                        createdAt: new Date().toISOString(),
-                        guests: []
-                    }];
-                    activeEventId = 'evt_local';
-                    renderHostDashboard();
-                }
+                await loadEvents();
             } catch (err) {
-                console.error('Init error:', err);
+                console.error('Load failed:', err);
+                document.getElementById('header-event-subtitle').textContent = 'Offline: picks cannot be saved right now';
+                showToast('Could not reach the guest list. Try refreshing.', true);
             }
+            setInterval(() => {
+                if (!document.hidden) loadEvents().catch(err => console.error('Refresh failed:', err));
+            }, REFRESH_MS);
         }
 
         window.addEventListener('DOMContentLoaded', initApp);
