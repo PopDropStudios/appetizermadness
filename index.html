@@ -56,12 +56,12 @@
                 </div>
                 <div class="min-w-0">
                     <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">Appetizer Challenge</h1>
-                    <p id="header-event-subtitle" class="text-xs text-slate-500 truncate">Loading event...</p>
+                    <p id="header-event-subtitle" class="text-xs text-slate-500 truncate">Spin for your dish rules</p>
                 </div>
             </div>
 
             <!-- Navigation Tabs -->
-            <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+            <nav id="main-nav" class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
                 <button id="nav-spinner" onclick="switchTab('spinner')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm">
                     <i data-lucide="dices" class="w-4 h-4"></i>
                     <span>Spin</span>
@@ -80,7 +80,7 @@
         <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
             <div class="flex items-center gap-2">
                 <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
-                <span>Welcome, <strong id="invite-guest-name" class="font-semibold">Guest</strong>! Spin the reels below and pick 2 of 4 rules for your dish.</span>
+                <span>Welcome, <strong id="invite-guest-name" class="font-semibold">Guest</strong>! Spin the reels below and pick at least 2 rules for your dish.</span>
             </div>
             <button onclick="dismissInviteBanner()" class="text-indigo-200 hover:text-white transition-colors p-1">
                 <i data-lucide="x" class="w-4 h-4"></i>
@@ -97,7 +97,7 @@
             <div class="text-center max-w-2xl mx-auto space-y-2">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold tracking-wide uppercase">
                     <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                    <span id="spinner-event-name">Appetizer Night</span>
+                    <span id="spinner-event-name">Appetizer Challenge</span>
                 </div>
                 <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
                     Spin the reels. Pick 2–4 rules.
@@ -137,6 +137,11 @@
                     <span class="text-xs text-slate-400 italic">No rules selected yet. Tap cards above after spinning.</span>
                 </div>
 
+                <p id="no-event-note" class="hidden text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                    <span id="no-event-text">You're spinning for fun.</span>
+                    <button type="button" onclick="goHost()" class="font-semibold text-indigo-600 hover:text-indigo-700">Host an event</button> to collect everyone's picks.
+                </p>
+
                 <form id="lock-in-form" onsubmit="handleLockIn(event)" class="flex flex-col sm:flex-row gap-3">
                     <div class="flex-1">
                         <label for="attendee-name" class="sr-only">Your Name or Group Name</label>
@@ -150,24 +155,32 @@
                     </button>
                 </form>
             </div>
+
+            <p id="guest-host-link" class="hidden text-center text-xs text-slate-500">
+                Throwing your own party? <a id="host-own-link" href="./" class="font-semibold text-indigo-600 hover:text-indigo-700">Host your own event</a>
+            </p>
         </section>
 
         <!-- VIEW 2: HOST DASHBOARD -->
         <section id="view-host" class="hidden space-y-6">
-            <!-- Host Profile & Event Switcher Card -->
+            <!-- Shown until this device hosts an event -->
+            <div id="host-empty" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-8 sm:p-10 text-center space-y-4">
+                <h2 class="text-xl font-bold text-slate-900">Host an Appetizer Challenge</h2>
+                <p class="text-sm text-slate-500 max-w-md mx-auto">Create an event, text the invite link to your guests, and watch every dish come in here. Only you can see the full list.</p>
+                <button onclick="openNewEventModal()" class="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-all shadow-sm">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Create an Event</span>
+                </button>
+                <p class="text-xs text-slate-500">Already hosting? Open the private host link you saved.</p>
+            </div>
+
+            <div id="host-dashboard" class="space-y-6">
+            <!-- Event Switcher Card -->
             <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm shrink-0">
-                            AA
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="text-lg font-bold text-slate-900">Adam Anderson</h2>
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider">Host</span>
-                            </div>
-                            <p class="text-xs text-slate-500">adamkanderson@gmail.com</p>
-                        </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Host Dashboard</h2>
+                        <p class="text-xs text-slate-500">Only people with your private host link can see this page.</p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
@@ -177,9 +190,18 @@
                         </button>
                         <button onclick="copyEventInviteLink()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition-all">
                             <i data-lucide="link" class="w-4 h-4"></i>
-                            <span>Copy Event Invite Link</span>
+                            <span>Copy Guest Invite Link</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Private host link -->
+                <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
+                    <p class="text-xs text-amber-900"><strong>Save your private host link.</strong> It's the only way back to this event from another device or browser. Don't send it to guests.</p>
+                    <button onclick="copyHostLink()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-all shrink-0">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span>Copy Host Link</span>
+                    </button>
                 </div>
 
                 <!-- Event Selector Row -->
@@ -233,6 +255,7 @@
                 <div id="guest-list-container" class="divide-y divide-slate-100">
                     <!-- Populated by JS -->
                 </div>
+            </div>
             </div>
         </section>
     </main>
@@ -363,7 +386,9 @@
         // --- App State ---
         let lastSnapshot = '';
         let loadCounter = 0;
-        let events = []; // Array of { id, name, date, createdAt, guests: [ { id, name, rules: [], updatedAt } ] }
+        let guestEvent = null; // { id, name, date } when opened from an invite link
+        let hostKeys = []; // private keys for events hosted on this device
+        let events = []; // Events hosted here: Array of { id, name, date, hostKey, guests: [ { id, name, rules } ] }
         let activeEventId = null;
         let activeGuestIdFromUrl = null;
         let currentReels = []; // Array of 4 { categoryId, categoryName, icon, colorClass, badgeClass, value }
@@ -404,6 +429,11 @@
             }
             document.body.removeChild(textArea);
         }
+
+        window.goHost = function() {
+            if (new URLSearchParams(window.location.search).get('event')) window.location.href = window.location.pathname + '#host';
+            else switchTab('host');
+        };
 
         // --- Tab Switching ---
         window.switchTab = function(tab) {
@@ -563,20 +593,34 @@
         }
 
         // --- Supabase Helpers ---
-        async function api(path, method = 'GET', body = null) {
-            const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
-            if (method === 'POST' || method === 'PATCH') headers.Prefer = 'return=representation';
-            const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-                method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
+        async function api(fn, args) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+                method: 'POST',
+                headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify(args)
             });
             if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
             const text = await res.text();
             return text ? JSON.parse(text) : null;
         }
 
+        const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+        function setHostKeys(keys) {
+            hostKeys = [...new Set(keys)].filter(k => UUID.test(k));
+            try { localStorage.setItem('appetizer_host_keys', JSON.stringify(hostKeys)); } catch (err) { /* private browsing: the host link still works */ }
+        }
+
         async function loadEvents() {
+            if (!hostKeys.length) {
+                events = [];
+                activeEventId = null;
+                lastSnapshot = '';
+                renderHostDashboard();
+                return;
+            }
             const ticket = ++loadCounter;
-            const data = await api('appetizer_events?select=id,name,date:event_date,createdAt:created_at,guests:appetizer_guests(id,name,rules,createdAt:created_at)&order=created_at.desc&appetizer_guests.order=created_at.asc');
+            const data = await api('appetizer_host_view', { p_keys: hostKeys });
             if (ticket !== loadCounter) return; // a newer load is already on its way
             events = data;
             if (!events.some(e => e.id === activeEventId)) activeEventId = events.length ? events[0].id : null;
@@ -596,6 +640,7 @@
                 showToast('Not saved. Check your connection and try again.', true);
                 return false;
             }
+            if (guestEvent) return true;
             try { await loadEvents(); } catch (err) { console.error('Refresh failed:', err); }
             return true;
         }
@@ -609,8 +654,22 @@
             return cat ? cat.badgeClass : 'bg-indigo-50 text-indigo-700';
         }
 
+        // The hosted event selected on the dashboard
         function getActiveEvent() {
             return events.find(e => e.id === activeEventId) || events[0] || null;
+        }
+
+        // The event a pick gets saved to: the invite link's event, otherwise the host's own
+        function getSpinEvent() {
+            return guestEvent || getActiveEvent();
+        }
+
+        function renderSpinHeader() {
+            const ev = getSpinEvent();
+            document.getElementById('header-event-subtitle').textContent = ev ? ev.name : 'Spin for your dish rules';
+            document.getElementById('spinner-event-name').textContent = ev ? ev.name : 'Appetizer Challenge';
+            document.getElementById('lock-in-form').classList.toggle('hidden', !ev);
+            document.getElementById('no-event-note').classList.toggle('hidden', !!ev);
         }
 
         // --- Lock In Dish ---
@@ -622,7 +681,7 @@
             const name = nameInput.value.trim();
             if (!name) return;
 
-            const ev = getActiveEvent();
+            const ev = getSpinEvent();
             if (!ev) {
                 showToast('No active event found.', true);
                 return;
@@ -635,18 +694,9 @@
 
             const submitBtn = document.getElementById('submit-lock-btn');
             submitBtn.disabled = true;
-            const saved = await save(async () => {
-                // Update this guest if they're already on the list, otherwise add them
-                const list = await api(`appetizer_guests?select=id,name&event_id=eq.${ev.id}`);
-                const existing = list.find(g => g.id === activeGuestIdFromUrl)
-                    || list.find(g => g.name.toLowerCase() === name.toLowerCase());
-                if (existing) {
-                    const rows = await api(`appetizer_guests?id=eq.${existing.id}`, 'PATCH', { name, rules: chosenRules, updated_at: new Date().toISOString() });
-                    if (!rows.length) throw new Error('Guest no longer exists');
-                } else {
-                    await api('appetizer_guests', 'POST', { event_id: ev.id, name, rules: chosenRules });
-                }
-            });
+            const saved = await save(() => api('appetizer_lock_in', {
+                p_event: ev.id, p_guest: activeGuestIdFromUrl, p_name: name, p_rules: chosenRules
+            }));
             if (!saved) {
                 updateSelectionUI();
                 return;
@@ -664,8 +714,6 @@
         function renderHostDashboard() {
             const ev = getActiveEvent();
             const selector = document.getElementById('event-selector');
-            const subtitle = document.getElementById('header-event-subtitle');
-            const spinnerEventName = document.getElementById('spinner-event-name');
             const dateEl = document.getElementById('active-event-date');
             const countBadge = document.getElementById('guest-count-badge');
             const container = document.getElementById('guest-list-container');
@@ -678,15 +726,11 @@
                 `).join('');
             }
 
-            if (!ev) {
-                if (subtitle) subtitle.textContent = 'No events yet';
-                if (spinnerEventName) spinnerEventName.textContent = 'Appetizer Night';
-                if (container) container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Create your first event to get started!</div>`;
-                return;
-            }
+            document.getElementById('host-empty').classList.toggle('hidden', !!ev);
+            document.getElementById('host-dashboard').classList.toggle('hidden', !ev);
+            renderSpinHeader();
+            if (!ev) return;
 
-            if (subtitle) subtitle.textContent = ev.name;
-            if (spinnerEventName) spinnerEventName.textContent = ev.name;
             if (dateEl) dateEl.textContent = ev.date ? `Date: ${ev.date}` : '';
 
             const guests = Array.isArray(ev.guests) ? ev.guests : [];
@@ -774,26 +818,23 @@
             if (!name) return;
 
             const saved = await save(async () => {
-                const rows = await api('appetizer_events', 'POST', { name, event_date: date || null });
-                activeEventId = rows[0].id;
+                const created = await api('appetizer_create_event', { p_name: name, p_date: date || null });
+                setHostKeys([...hostKeys, created.hostKey]);
+                activeEventId = created.id;
             });
             if (!saved) return;
             closeNewEventModal();
-            showToast(`Created event "${name}"`);
+            showToast(`Created "${name}". Save your host link!`);
         };
 
         window.confirmDeleteEvent = function() {
             const ev = getActiveEvent();
             if (!ev) return;
-            if (events.length <= 1) {
-                showToast('You need at least one active event.', true);
-                return;
-            }
             openConfirmModal(
                 `Delete "${ev.name}"?`,
                 'This will remove the event and all guest dish rules inside it. This cannot be undone.',
                 async () => {
-                    if (await save(() => api(`appetizer_events?id=eq.${ev.id}`, 'DELETE'))) showToast('Event deleted');
+                    if (await save(async () => { await api('appetizer_host_delete_event', { p_key: ev.hostKey }); setHostKeys(hostKeys.filter(k => k !== ev.hostKey)); })) showToast('Event deleted');
                 }
             );
         };
@@ -805,7 +846,7 @@
             const ev = getActiveEvent();
             if (!name || !ev) return;
 
-            if (!await save(() => api('appetizer_guests', 'POST', { event_id: ev.id, name }))) return;
+            if (!await save(() => api('appetizer_host_add_guest', { p_key: ev.hostKey, p_name: name }))) return;
             input.value = '';
             showToast(`Added ${name} to ${ev.name}`);
         };
@@ -813,7 +854,7 @@
         window.removeGuest = async function(guestId) {
             const ev = getActiveEvent();
             if (!ev) return;
-            if (!await save(() => api(`appetizer_guests?id=eq.${guestId}`, 'DELETE'))) return;
+            if (!await save(() => api('appetizer_host_remove_guest', { p_key: ev.hostKey, p_guest: guestId }))) return;
             showToast('Guest removed');
         };
 
@@ -821,9 +862,16 @@
         window.copyEventInviteLink = function() {
             const ev = getActiveEvent();
             if (!ev) return;
-            const base = window.location.href.split('?')[0];
+            const base = window.location.href.split(/[?#]/)[0];
             const url = `${base}?event=${encodeURIComponent(ev.id)}`;
             copyText(url, 'Event invite link copied! Ready to text.');
+        };
+
+        window.copyHostLink = function() {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            const base = window.location.href.split(/[?#]/)[0];
+            copyText(`${base}#host=${ev.hostKey}`, 'Private host link copied. Save it somewhere safe.');
         };
 
         window.copyGuestInviteLink = function(guestId) {
@@ -831,7 +879,7 @@
             const guest = ev && ev.guests.find(g => g.id === guestId);
             if (!guest) return;
             const guestName = guest.name;
-            const base = window.location.href.split('?')[0];
+            const base = window.location.href.split(/[?#]/)[0];
             const url = `${base}?event=${encodeURIComponent(ev.id)}&guest=${encodeURIComponent(guestId)}&name=${encodeURIComponent(guestName)}`;
             copyText(url, `Custom invite link copied for ${guestName}!`);
         };
@@ -884,8 +932,22 @@
             const urlGuestId = params.get('guest');
             const urlGuestName = params.get('name');
 
-            if (urlEventId) activeEventId = urlEventId;
-            if (urlGuestId) activeGuestIdFromUrl = urlGuestId;
+            if (urlGuestId && UUID.test(urlGuestId)) activeGuestIdFromUrl = urlGuestId;
+
+            // Remember events hosted on this device, plus one opened from a private host link
+            try { setHostKeys(JSON.parse(localStorage.getItem('appetizer_host_keys') || '[]')); } catch (err) { hostKeys = []; }
+            const linkKey = (window.location.hash.match(/^#host=(.+)$/) || [])[1];
+            if (linkKey) {
+                setHostKeys([...hostKeys, linkKey]);
+                history.replaceState(null, '', window.location.pathname);
+            }
+            document.getElementById('host-own-link').href = window.location.pathname;
+
+            // Guests only see the spinner
+            if (urlEventId) {
+                document.getElementById('main-nav').classList.add('hidden');
+                document.getElementById('guest-host-link').classList.remove('hidden');
+            }
             if (urlGuestName) {
                 document.getElementById('attendee-name').value = urlGuestName;
                 document.getElementById('invite-guest-name').textContent = urlGuestName;
@@ -896,16 +958,30 @@
             currentReels = generateRandomReels();
             renderReels('idle');
 
-            // Load saved data, then keep it fresh so the host sees picks arrive
             try {
+                if (urlEventId) {
+                    guestEvent = UUID.test(urlEventId) ? await api('appetizer_get_event', { p_event: urlEventId }) : null;
+                    if (!guestEvent) document.getElementById('no-event-text').textContent = "This invite link doesn't match an event. Ask your host for a new one, or";
+                    renderSpinHeader();
+                    return;
+                }
                 await loadEvents();
+                if (linkKey) {
+                    const opened = events.find(e => e.hostKey === linkKey.toLowerCase());
+                    if (opened) activeEventId = opened.id;
+                    else showToast("That host link doesn't match an event.", true);
+                }
+                if (linkKey || events.length || window.location.hash === '#host') switchTab('host');
             } catch (err) {
                 console.error('Load failed:', err);
                 document.getElementById('header-event-subtitle').textContent = 'Offline: picks cannot be saved right now';
-                showToast('Could not reach the guest list. Try refreshing.', true);
+                showToast('Could not connect. Try refreshing.', true);
+                if (urlEventId) return;
             }
+
+            // Keep the dashboard fresh so the host sees picks arrive
             setInterval(() => {
-                if (!document.hidden) loadEvents().catch(err => console.error('Refresh failed:', err));
+                if (!document.hidden && hostKeys.length) loadEvents().catch(err => console.error('Refresh failed:', err));
             }, REFRESH_MS);
         }
 
