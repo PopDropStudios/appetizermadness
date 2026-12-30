@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appetizer Challenge Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Smooth reel spin animation */
+        @keyframes reelPulse {
+            0% { transform: translateY(-6px); opacity: 0.6; }
+            50% { transform: translateY(4px); opacity: 1; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .reel-spinning {
+            animation: reelPulse 0.14s ease-in-out infinite;
+        }
+        .reel-landed {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        /* Subtle custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand & Active Event -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">Appetizer Challenge</h1>
+                    <p id="header-event-subtitle" class="text-xs text-slate-500 truncate">Loading event...</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+                <button id="nav-spinner" onclick="switchTab('spinner')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm">
+                    <i data-lucide="dices" class="w-4 h-4"></i>
+                    <span>Spin</span>
+                </button>
+                <button id="nav-host" onclick="switchTab('host')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Host Dashboard</span>
+                    <span class="sm:hidden">Host</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Guest Personalized Banner (shown when arriving via custom link) -->
+    <div id="guest-invite-banner" class="hidden bg-indigo-600 text-white">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+                <span>Welcome, <strong id="invite-guest-name" class="font-semibold">Guest</strong>! Spin the reels below and pick 2 of 4 rules for your dish.</span>
+            </div>
+            <button onclick="dismissInviteBanner()" class="text-indigo-200 hover:text-white transition-colors p-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- VIEW 1: SPINNER VIEW -->
+        <section id="view-spinner" class="space-y-8">
+            <!-- Hero Header -->
+            <div class="text-center max-w-2xl mx-auto space-y-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold tracking-wide uppercase">
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+                    <span id="spinner-event-name">Appetizer Night</span>
+                </div>
+                <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+                    Spin the reels. Pick 2–4 rules.
+                </h2>
+                <p class="text-sm sm:text-base text-slate-500">
+                    Every spin randomizes both the <strong>4 categories</strong> and their <strong>constraints</strong>. Choose at least <strong>2 cards</strong> to lock in your dish—or pick <strong>3 or 4 for bonus points!</strong>
+                </p>
+            </div>
+
+            <!-- 4-Reel Grid -->
+            <div id="reels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Spin Control Bar -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <button id="spin-btn" onclick="spinReels()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-semibold text-base shadow-lg shadow-slate-900/15 transition-all">
+                    <i data-lucide="refresh-cw" id="spin-icon" class="w-5 h-5"></i>
+                    <span id="spin-btn-text">Spin All 4 Reels</span>
+                </button>
+            </div>
+
+            <!-- Lock In Selection Card -->
+            <div id="lock-in-panel" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 max-w-2xl mx-auto transition-all">
+                <div class="flex items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Lock In Your Challenge</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Select <strong>at least 2</strong> cards above (3 or 4 earns bonus points!).</p>
+                    </div>
+                    <div id="selection-counter" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 transition-colors">
+                        0 selected (min 2)
+                    </div>
+                </div>
+
+                <!-- Selected preview pills -->
+                <div id="selected-preview" class="flex flex-wrap gap-2 mb-5 min-h-[28px]">
+                    <span class="text-xs text-slate-400 italic">No rules selected yet. Tap cards above after spinning.</span>
+                </div>
+
+                <form id="lock-in-form" onsubmit="handleLockIn(event)" class="flex flex-col sm:flex-row gap-3">
+                    <div class="flex-1">
+                        <label for="attendee-name" class="sr-only">Your Name or Group Name</label>
+                        <input type="text" id="attendee-name" placeholder="Your Name or Group (e.g., The Millers)" required
+                            class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
+                    </div>
+                    <button type="submit" id="submit-lock-btn" disabled
+                        class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lock In Dish</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- VIEW 2: HOST DASHBOARD -->
+        <section id="view-host" class="hidden space-y-6">
+            <!-- Host Profile & Event Switcher Card -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm shrink-0">
+                            AA
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-lg font-bold text-slate-900">Adam Anderson</h2>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider">Host</span>
+                            </div>
+                            <p class="text-xs text-slate-500">adamkanderson@gmail.com</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openNewEventModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>New Event</span>
+                        </button>
+                        <button onclick="copyEventInviteLink()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition-all">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            <span>Copy Event Invite Link</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Event Selector Row -->
+                <div class="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex-1 max-w-md">
+                        <label for="event-selector" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Active Event</label>
+                        <div class="relative">
+                            <select id="event-selector" onchange="selectEvent(this.value)" class="w-full appearance-none pl-4 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all cursor-pointer">
+                                <!-- Options populated by JS -->
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                        <button onclick="copyFullHostList()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Copy Summary Text</span>
+                        </button>
+                        <button onclick="confirmDeleteEvent()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-semibold transition-all" title="Delete current event">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Guest / Group Manually -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">Add Guest or Group & Create Custom Share Link</h3>
+                <p class="text-xs text-slate-500 mb-4">Pre-populate attendees so you can send each person or couple their own personalized invite link.</p>
+                <form onsubmit="handleAddGuest(event)" class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="new-guest-name" placeholder="Guest or Group Name (e.g., Sarah & Mike)" required
+                        class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-all flex items-center justify-center gap-1.5 shrink-0">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Add to Event</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Guest Rules Table / Cards -->
+            <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">Guest List & Locked Rules</h3>
+                        <span id="guest-count-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">0</span>
+                    </div>
+                    <span id="active-event-date" class="text-xs text-slate-400 font-medium"></span>
+                </div>
+
+                <div id="guest-list-container" class="divide-y divide-slate-100">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- New Event Modal -->
+    <div id="new-event-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 w-full max-w-md p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Create New Event</h3>
+                <button onclick="closeNewEventModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateEvent(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Event Name</label>
+                    <input type="text" id="modal-event-name" placeholder="e.g., Spring Patio Party" required
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Event Date (Optional)</label>
+                    <input type="date" id="modal-event-date"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNewEventModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-all">Create Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+            <h3 id="confirm-title" class="text-base font-bold text-slate-900">Are you sure?</h3>
+            <p id="confirm-message" class="text-sm text-slate-500"></p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Cancel</button>
+                <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-all">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-medium shadow-xl">
+            <i data-lucide="check-circle-2" id="toast-icon" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Full 8-Category Pool ---
+        const CATEGORIES = [
+            {
+                id: 'spice',
+                name: 'Spice Level',
+                icon: 'flame',
+                colorClass: 'bg-orange-50 text-orange-600 border-orange-100',
+                badgeClass: 'bg-orange-100 text-orange-700',
+                items: ['Mild & Creamy', 'Subtle Kick', 'Warm Heat', 'Bold & Spicy', 'Cooling & Minty', 'Sweet Heat', 'Smoky & Mild', 'Peppery Bite']
+            },
+            {
+                id: 'region',
+                name: 'Region / Cuisine',
+                icon: 'globe-2',
+                colorClass: 'bg-blue-50 text-blue-600 border-blue-100',
+                badgeClass: 'bg-blue-100 text-blue-700',
+                items: ['Mediterranean', 'Tex-Mex', 'East Asian', 'Italian', 'Southern Comfort', 'Nordic', 'French Bistro', 'Middle Eastern', 'Pacific Northwest', 'Tapas / Spanish']
+            },
+            {
+                id: 'ingredient',
+                name: 'Key Ingredient',
+                icon: 'carrot',
+                colorClass: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+                badgeClass: 'bg-emerald-100 text-emerald-700',
+                items: ['Goat Cheese', 'Puff Pastry', 'Honey', 'Avocado', 'Bacon', 'Citrus', 'Fresh Herbs', 'Beans / Legumes', 'Mushrooms', 'Roasted Garlic', 'Figs or Dates', 'Nuts / Seeds']
+            },
+            {
+                id: 'color',
+                name: 'Key Color',
+                icon: 'palette',
+                colorClass: 'bg-fuchsia-50 text-fuchsia-600 border-fuchsia-100',
+                badgeClass: 'bg-fuchsia-100 text-fuchsia-700',
+                items: ['Vibrant Green', 'Fiery Red', 'Golden Yellow', 'Deep Purple', 'Pure White', 'Earthy Brown', 'Sunset Orange', 'Two-Tone Contrast']
+            },
+            {
+                id: 'format',
+                name: 'Serving Format',
+                icon: 'utensils',
+                colorClass: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+                badgeClass: 'bg-indigo-100 text-indigo-700',
+                items: ['On a Stick / Skewer', 'Dippable', 'One-Bite Starter', 'Spread on Bread / Cracker', 'Stuffed', 'Wrapped / Rolled', 'Handheld Mini Cup']
+            },
+            {
+                id: 'temp',
+                name: 'Temperature',
+                icon: 'thermometer',
+                colorClass: 'bg-cyan-50 text-cyan-600 border-cyan-100',
+                badgeClass: 'bg-cyan-100 text-cyan-700',
+                items: ['Piping Hot', 'Warm & Toasty', 'Room Temp', 'Chilled & Refreshing', 'Hot Meets Cold Contrast']
+            },
+            {
+                id: 'texture',
+                name: 'Texture Focus',
+                icon: 'layers',
+                colorClass: 'bg-amber-50 text-amber-600 border-amber-100',
+                badgeClass: 'bg-amber-100 text-amber-700',
+                items: ['Crispy / Crunchy', 'Creamy / Velvety', 'Chewy / Melty', 'Bright & Fresh', 'Flaky & Light', 'Crunchy Topping']
+            },
+            {
+                id: 'wildcard',
+                name: 'Wildcard Twist',
+                icon: 'sparkles',
+                colorClass: 'bg-rose-50 text-rose-600 border-rose-100',
+                badgeClass: 'bg-rose-100 text-rose-700',
+                items: ['Must Include a Fruit', 'Make it Vegetarian', 'No Fork Required', 'Retro 1970s Vibe', 'Sweet & Savory Mix', '3 Ingredients or Less', 'Garnish Like a Pro']
+            }
+        ];
+
+        // --- App State ---
+        let db = null;
+        let auth = null;
+        let user = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'appetizer-challenge-default';
+
+        let events = []; // Array of { id, name, date, createdAt, guests: [ { id, name, rules: [], updatedAt } ] }
+        let activeEventId = null;
+        let activeGuestIdFromUrl = null;
+        let currentReels = []; // Array of 4 { categoryId, categoryName, icon, colorClass, badgeClass, value }
+        let selectedReelIndices = []; // Max 2
+        let isSpinning = false;
+        let confirmCallback = null;
+
+        // --- Utility: Show Toast ---
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            msgEl.textContent = message;
+            iconEl.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+            iconEl.className = isError ? 'w-4 h-4 text-rose-400' : 'w-4 h-4 text-emerald-400';
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            clearTimeout(window._toastTimeout);
+            window._toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // --- Utility: Copy to Clipboard (iFrame safe) ---
+        function copyText(text, successMsg = 'Copied to clipboard!') {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Could not copy automatically.', true);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // --- Tab Switching ---
+        window.switchTab = function(tab) {
+            const spinnerView = document.getElementById('view-spinner');
+            const hostView = document.getElementById('view-host');
+            const navSpinner = document.getElementById('nav-spinner');
+            const navHost = document.getElementById('nav-host');
+
+            if (tab === 'spinner') {
+                spinnerView.classList.remove('hidden');
+                hostView.classList.add('hidden');
+                navSpinner.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm';
+                navHost.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+            } else {
+                spinnerView.classList.add('hidden');
+                hostView.classList.remove('hidden');
+                navHost.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm';
+                navSpinner.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+                renderHostDashboard();
+            }
+            lucide.createIcons();
+        };
+
+        // --- Initialize Random 4 Reels ---
+        function generateRandomReels() {
+            // Shuffle categories and pick 4 unique ones
+            const shuffled = [...CATEGORIES].sort(() => 0.5 - Math.random());
+            const picked = shuffled.slice(0, 4);
+            return picked.map(cat => ({
+                categoryId: cat.id,
+                categoryName: cat.name,
+                icon: cat.icon,
+                colorClass: cat.colorClass,
+                badgeClass: cat.badgeClass,
+                value: cat.items[Math.floor(Math.random() * cat.items.length)]
+            }));
+        }
+
+        function renderReels(animateState = 'idle') {
+            const grid = document.getElementById('reels-grid');
+            if (!grid) return;
+
+            grid.innerHTML = currentReels.map((reel, idx) => {
+                const isSelected = selectedReelIndices.includes(idx);
+                const stateClasses = animateState === 'spinning'
+                    ? 'reel-spinning opacity-80'
+                    : (animateState === 'landed' ? 'reel-landed' : '');
+
+                const borderClasses = isSelected
+                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/30 shadow-md'
+                    : 'border-slate-200 hover:border-slate-300 bg-white shadow-sm';
+
+                return `
+                    <button type="button" onclick="toggleReelSelection(${idx})" ${isSpinning ? 'disabled' : ''}
+                        class="group relative text-left flex flex-col justify-between p-5 rounded-3xl border transition-all min-h-[168px] ${borderClasses} ${stateClasses}">
+                        <div class="flex items-start justify-between gap-2 w-full">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold ${reel.colorClass}">
+                                <i data-lucide="${reel.icon}" class="w-3.5 h-3.5"></i>
+                                <span>${reel.categoryName}</span>
+                            </div>
+                            <div class="w-6 h-6 rounded-full flex items-center justify-center border transition-all shrink-0 ${
+                                isSelected
+                                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                                    : 'border-slate-200 text-transparent group-hover:border-slate-300'
+                            }">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            </div>
+                        </div>
+                        <div class="my-4">
+                            <p class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-tight">${reel.value}</p>
+                        </div>
+                        <div class="text-xs font-medium ${isSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'}">
+                            ${isSelected ? 'Selected (Keep this rule)' : 'Tap to keep this rule'}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+            updateSelectionUI();
+        }
+
+        window.spinReels = function() {
+            if (isSpinning) return;
+            isSpinning = true;
+            selectedReelIndices = [];
+
+            const btn = document.getElementById('spin-btn');
+            const btnText = document.getElementById('spin-btn-text');
+            const spinIcon = document.getElementById('spin-icon');
+            btn.disabled = true;
+            btnText.textContent = 'Spinning...';
+            spinIcon.classList.add('animate-spin');
+
+            let ticks = 0;
+            const maxTicks = 12;
+            const interval = setInterval(() => {
+                currentReels = generateRandomReels();
+                renderReels('spinning');
+                ticks++;
+                if (ticks >= maxTicks) {
+                    clearInterval(interval);
+                    isSpinning = false;
+                    currentReels = generateRandomReels();
+                    renderReels('landed');
+                    btn.disabled = false;
+                    btnText.textContent = 'Spin Again';
+                    spinIcon.classList.remove('animate-spin');
+                }
+            }, 90);
+        };
+
+        window.toggleReelSelection = function(index) {
+            if (isSpinning) return;
+            const pos = selectedReelIndices.indexOf(index);
+            if (pos > -1) {
+                selectedReelIndices.splice(pos, 1);
+            } else {
+                selectedReelIndices.push(index);
+            }
+            renderReels('idle');
+        };
+
+        function updateSelectionUI() {
+            const counter = document.getElementById('selection-counter');
+            const preview = document.getElementById('selected-preview');
+            const submitBtn = document.getElementById('submit-lock-btn');
+
+            const count = selectedReelIndices.length;
+            if (count < 2) {
+                counter.textContent = `${count} selected (min 2)`;
+                counter.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 transition-colors';
+            } else if (count === 2) {
+                counter.textContent = `2 / 4 selected`;
+                counter.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 transition-colors';
+            } else {
+                const bonus = count - 2;
+                counter.textContent = `${count} / 4 (+${bonus} Bonus!)`;
+                counter.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 transition-colors';
+            }
+
+            submitBtn.disabled = count < 2;
+
+            if (count === 0) {
+                preview.innerHTML = '<span class="text-xs text-slate-400 italic">No rules selected yet. Tap at least 2 cards above after spinning.</span>';
+            } else {
+                preview.innerHTML = selectedReelIndices.map(i => {
+                    const r = currentReels[i];
+                    return `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold ${r.badgeClass}">
+                            <span>${r.categoryName}:</span>
+                            <strong>${r.value}</strong>
+                        </span>
+                    `;
+                }).join('');
+            }
+        }
+
+        // --- Firestore Sync Helpers ---
+        function getEventsCollection() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'events');
+        }
+
+        async function saveEventToCloud(ev) {
+            if (!user || !db) return;
+            try {
+                await setDoc(doc(getEventsCollection(), ev.id), ev);
+            } catch (err) {
+                console.error('Error saving event:', err);
+                showToast('Error saving changes.', true);
+            }
+        }
+
+        async function deleteEventFromCloud(eventId) {
+            if (!user || !db) return;
+            try {
+                await deleteDoc(doc(getEventsCollection(), eventId));
+            } catch (err) {
+                console.error('Error deleting event:', err);
+                showToast('Error deleting event.', true);
+            }
+        }
+
+        function getActiveEvent() {
+            return events.find(e => e.id === activeEventId) || events[0] || null;
+        }
+
+        // --- Lock In Dish ---
+        window.handleLockIn = async function(e) {
+            e.preventDefault();
+            if (selectedReelIndices.length < 2) return;
+
+            const nameInput = document.getElementById('attendee-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const ev = getActiveEvent();
+            if (!ev) {
+                showToast('No active event found.', true);
+                return;
+            }
+
+            const chosenRules = selectedReelIndices.map(i => ({
+                category: currentReels[i].categoryName,
+                value: currentReels[i].value,
+                badgeClass: currentReels[i].badgeClass
+            }));
+
+            const guests = Array.isArray(ev.guests) ? [...ev.guests] : [];
+            const now = new Date().toISOString();
+
+            // Match by URL guestId or exact case-insensitive name
+            let existingIdx = -1;
+            if (activeGuestIdFromUrl) {
+                existingIdx = guests.findIndex(g => g.id === activeGuestIdFromUrl);
+            }
+            if (existingIdx === -1) {
+                existingIdx = guests.findIndex(g => g.name.toLowerCase() === name.toLowerCase());
+            }
+
+            if (existingIdx > -1) {
+                guests[existingIdx] = {
+                    ...guests[existingIdx],
+                    name,
+                    rules: chosenRules,
+                    updatedAt: now
+                };
+            } else {
+                guests.push({
+                    id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    rules: chosenRules,
+                    updatedAt: now
+                });
+            }
+
+            const updatedEvent = { ...ev, guests };
+            await saveEventToCloud(updatedEvent);
+
+            showToast(`${name}'s dish rules are locked in!`);
+            selectedReelIndices = [];
+            renderReels('idle');
+            if (!activeGuestIdFromUrl) {
+                nameInput.value = '';
+            }
+        };
+
+        // --- Host Dashboard Rendering ---
+        function renderHostDashboard() {
+            const ev = getActiveEvent();
+            const selector = document.getElementById('event-selector');
+            const subtitle = document.getElementById('header-event-subtitle');
+            const spinnerEventName = document.getElementById('spinner-event-name');
+            const dateEl = document.getElementById('active-event-date');
+            const countBadge = document.getElementById('guest-count-badge');
+            const container = document.getElementById('guest-list-container');
+
+            if (selector) {
+                selector.innerHTML = events.map(item => `
+                    <option value="${item.id}" ${ev && item.id === ev.id ? 'selected' : ''}>
+                        ${item.name} ${item.date ? `(${item.date})` : ''}
+                    </option>
+                `).join('');
+            }
+
+            if (!ev) {
+                if (subtitle) subtitle.textContent = 'No events yet';
+                if (spinnerEventName) spinnerEventName.textContent = 'Appetizer Night';
+                if (container) container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Create your first event to get started!</div>`;
+                return;
+            }
+
+            if (subtitle) subtitle.textContent = ev.name;
+            if (spinnerEventName) spinnerEventName.textContent = ev.name;
+            if (dateEl) dateEl.textContent = ev.date ? `Date: ${ev.date}` : '';
+
+            const guests = Array.isArray(ev.guests) ? ev.guests : [];
+            if (countBadge) countBadge.textContent = guests.length;
+
+            if (!container) return;
+            if (guests.length === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center space-y-2">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">No guests added yet</p>
+                        <p class="text-xs text-slate-400">Add a guest above or share the event invite link so people can spin!</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = guests.map(guest => {
+                const hasRules = Array.isArray(guest.rules) && guest.rules.length > 0;
+                const bonusCount = hasRules && guest.rules.length > 2 ? guest.rules.length - 2 : 0;
+                const bonusBadge = bonusCount > 0
+                    ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider">+${bonusCount} Bonus</span>`
+                    : '';
+                const rulesHtml = hasRules
+                    ? guest.rules.map(r => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${r.badgeClass || 'bg-indigo-50 text-indigo-700'}">
+                            <span>${r.category}:</span> <strong>${r.value}</strong>
+                        </span>
+                    `).join('')
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700">
+                        <i data-lucide="clock" class="w-3 h-3"></i> Waiting to spin
+                    </span>`;
+
+                return `
+                    <div class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
+                        <div class="space-y-2 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900 truncate">${guest.name}</span>
+                                ${bonusBadge}
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">${rulesHtml}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="copyGuestInviteLink('${guest.id}', '${guest.name.replace(/'/g, "\\'")}')"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition-all">
+                                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                                <span>Share Link</span>
+                            </button>
+                            <button onclick="removeGuest('${guest.id}')"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all" title="Remove guest">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // --- Event & Guest Management Actions ---
+        window.selectEvent = function(eventId) {
+            activeEventId = eventId;
+            renderHostDashboard();
+        };
+
+        window.openNewEventModal = function() {
+            document.getElementById('new-event-modal').classList.remove('hidden');
+            document.getElementById('modal-event-name').focus();
+        };
+
+        window.closeNewEventModal = function() {
+            document.getElementById('new-event-modal').classList.add('hidden');
+            document.getElementById('modal-event-name').value = '';
+            document.getElementById('modal-event-date').value = '';
+        };
+
+        window.handleCreateEvent = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('modal-event-name').value.trim();
+            const date = document.getElementById('modal-event-date').value;
+            if (!name) return;
+
+            const newEvent = {
+                id: 'evt_' + Date.now(),
+                name,
+                date: date || '',
+                createdAt: new Date().toISOString(),
+                guests: []
+            };
+
+            activeEventId = newEvent.id;
+            await saveEventToCloud(newEvent);
+            closeNewEventModal();
+            showToast(`Created event "${name}"`);
+        };
+
+        window.confirmDeleteEvent = function() {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            if (events.length <= 1) {
+                showToast('You need at least one active event.', true);
+                return;
+            }
+            openConfirmModal(
+                `Delete "${ev.name}"?`,
+                'This will remove the event and all guest dish rules inside it. This cannot be undone.',
+                async () => {
+                    await deleteEventFromCloud(ev.id);
+                    showToast('Event deleted');
+                }
+            );
+        };
+
+        window.handleAddGuest = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-guest-name');
+            const name = input.value.trim();
+            const ev = getActiveEvent();
+            if (!name || !ev) return;
+
+            const guests = Array.isArray(ev.guests) ? [...ev.guests] : [];
+            guests.push({
+                id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                rules: [],
+                updatedAt: new Date().toISOString()
+            });
+
+            await saveEventToCloud({ ...ev, guests });
+            input.value = '';
+            showToast(`Added ${name} to ${ev.name}`);
+        };
+
+        window.removeGuest = async function(guestId) {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            const guests = (ev.guests || []).filter(g => g.id !== guestId);
+            await saveEventToCloud({ ...ev, guests });
+            showToast('Guest removed');
+        };
+
+        // --- Share Links ---
+        window.copyEventInviteLink = function() {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            const base = window.location.href.split('?')[0];
+            const url = `${base}?event=${encodeURIComponent(ev.id)}`;
+            copyText(url, 'Event invite link copied! Ready to text.');
+        };
+
+        window.copyGuestInviteLink = function(guestId, guestName) {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            const base = window.location.href.split('?')[0];
+            const url = `${base}?event=${encodeURIComponent(ev.id)}&guest=${encodeURIComponent(guestId)}&name=${encodeURIComponent(guestName)}`;
+            copyText(url, `Custom invite link copied for ${guestName}!`);
+        };
+
+        window.copyFullHostList = function() {
+            const ev = getActiveEvent();
+            if (!ev) return;
+            const guests = ev.guests || [];
+            let text = `🍽️ ${ev.name}${ev.date ? ` (${ev.date})` : ''}\nAppetizer Challenge Rules:\n\n`;
+            if (guests.length === 0) {
+                text += 'No guests locked in yet.';
+            } else {
+                guests.forEach(g => {
+                    const rules = (g.rules && g.rules.length > 0)
+                        ? g.rules.map(r => `${r.category}: ${r.value}`).join(' + ')
+                        : 'Pending spin';
+                    text += `• ${g.name} — ${rules}\n`;
+                });
+            }
+            copyText(text, 'Full event summary copied for group text!');
+        };
+
+        window.dismissInviteBanner = function() {
+            document.getElementById('guest-invite-banner').classList.add('hidden');
+        };
+
+        // --- Custom Confirm Modal ---
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // --- Initialize App & Cloud Sync ---
+        async function initApp() {
+            // Read URL parameters for invite links
+            const params = new URLSearchParams(window.location.search);
+            const urlEventId = params.get('event');
+            const urlGuestId = params.get('guest');
+            const urlGuestName = params.get('name');
+
+            if (urlEventId) activeEventId = urlEventId;
+            if (urlGuestId) activeGuestIdFromUrl = urlGuestId;
+            if (urlGuestName) {
+                document.getElementById('attendee-name').value = urlGuestName;
+                document.getElementById('invite-guest-name').textContent = urlGuestName;
+                document.getElementById('guest-invite-banner').classList.remove('hidden');
+            }
+
+            // Initial reels
+            currentReels = generateRandomReels();
+            renderReels('idle');
+
+            // Connect Firebase
+            try {
+                if (typeof __firebase_config !== 'undefined') {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    user = auth.currentUser;
+
+                    // Listen for real-time updates
+                    onSnapshot(
+                        getEventsCollection(),
+                        (snapshot) => {
+                            const loaded = [];
+                            snapshot.forEach(docSnap => {
+                                loaded.push({ id: docSnap.id, ...docSnap.data() });
+                            });
+                            loaded.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                            events = loaded;
+
+                            // Seed default event if empty
+                            if (events.length === 0) {
+                                const defaultEvent = {
+                                    id: 'evt_default_kickoff',
+                                    name: 'New Year Appetizer Night',
+                                    date: '2026-12-31',
+                                    createdAt: new Date().toISOString(),
+                                    guests: []
+                                };
+                                events = [defaultEvent];
+                                activeEventId = defaultEvent.id;
+                                saveEventToCloud(defaultEvent);
+                            } else if (!activeEventId || !events.some(e => e.id === activeEventId)) {
+                                activeEventId = events[0].id;
+                            }
+                            renderHostDashboard();
+                        },
+                        (err) => {
+                            console.error('Firestore listener error:', err);
+                        }
+                    );
+                } else {
+                    // Fallback in-memory event for local preview
+                    events = [{
+                        id: 'evt_local',
+                        name: 'Appetizer Kickoff Night',
+                        date: '2026-12-31',
+                        createdAt: new Date().toISOString(),
+                        guests: []
+                    }];
+                    activeEventId = 'evt_local';
+                    renderHostDashboard();
+                }
+            } catch (err) {
+                console.error('Init error:', err);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
